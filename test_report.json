@@ -1,0 +1,41 @@
+{
+  "summary": {
+    "total": 5,
+    "passed": 1,
+    "failed": 4,
+    "success_rate": "20.0%",
+    "timestamp": "2025-10-27T13:43:35.951153"
+  },
+  "results": [
+    {
+      "name": "Health Check",
+      "passed": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-27T13:43:35.923860"
+    },
+    {
+      "name": "Get Packages",
+      "passed": false,
+      "details": "Found 0 packages",
+      "timestamp": "2025-10-27T13:43:35.936688"
+    },
+    {
+      "name": "Get Courses",
+      "passed": false,
+      "details": "Found 0 courses",
+      "timestamp": "2025-10-27T13:43:35.941233"
+    },
+    {
+      "name": "User Login (naveenvide@gmail.com)",
+      "passed": false,
+      "details": "Status: 422",
+      "timestamp": "2025-10-27T13:43:35.947705"
+    },
+    {
+      "name": "User Login (user1@test.com)",
+      "passed": false,
+      "details": "Status: 422",
+      "timestamp": "2025-10-27T13:43:35.950798"
+    }
+  ]
+}

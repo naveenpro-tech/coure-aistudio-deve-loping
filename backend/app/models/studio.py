@@ -57,7 +57,7 @@ class ImageCategory(Base):
 class GeneratedImage(Base):
     """User-generated images from the studio"""
     __tablename__ = "generated_images"
-    
+
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     template_id = Column(Integer, ForeignKey("image_templates.id"), nullable=True)
@@ -72,6 +72,13 @@ class GeneratedImage(Base):
     status = Column(String(20), default="queued")  # queued, running, succeeded, failed
     error_message = Column(Text, nullable=True)
     credits_spent = Column(Integer, default=1)
+
+    # Phase 2A: Image History & Enhancements
+    thumbnail_url = Column(String(500), nullable=True)
+    is_upscaled = Column(Boolean, default=False)
+    is_background_removed = Column(Boolean, default=False)
+    is_favorite = Column(Boolean, default=False)
+
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -83,7 +90,7 @@ class GeneratedImage(Base):
 class CommunityPost(Base):
     """Published images shared in the community feed"""
     __tablename__ = "community_posts"
-    
+
     id = Column(Integer, primary_key=True, index=True)
     image_id = Column(Integer, ForeignKey("generated_images.id"), nullable=False)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
@@ -95,9 +102,17 @@ class CommunityPost(Base):
     reuse_count = Column(Integer, default=0)
     visibility = Column(String(20), default="public")  # public, private
     is_hidden = Column(Boolean, default=False)  # Moderation flag
+
+    # Engagement Metrics for Trending Algorithm (Phase 2A)
+    views_count = Column(Integer, default=0)
+    comments_count = Column(Integer, default=0)
+    shares_count = Column(Integer, default=0)
+    engagement_score = Column(Float, default=0.0)  # Calculated score
+    trending_score = Column(Float, default=0.0)  # Time-decay adjusted score
+
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
+
     # Relationships
     image = relationship("GeneratedImage")
     user = relationship("User", foreign_keys=[user_id])
@@ -105,7 +120,6 @@ class CommunityPost(Base):
     likes = relationship("PostLike", back_populates="post", cascade="all, delete-orphan")
     reports = relationship("PostReport", back_populates="post", cascade="all, delete-orphan")
     reuse_events = relationship("PromptReuseEvent", back_populates="source_post")
-    comments = relationship("Comment", back_populates="post", cascade="all, delete-orphan")
 
 
 class PostLike(Base):

@@ -30,6 +30,11 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     is_admin = Column(Boolean, default=False)
 
+    # AI Studio Credits (Phase 2A)
+    credits_balance = Column(Integer, default=0)  # Current credit balance
+    total_credits_earned = Column(Integer, default=0)  # Lifetime credits earned
+    total_credits_spent = Column(Integer, default=0)  # Lifetime credits spent
+
     # Email verification
     email_verified = Column(Boolean, default=False)
     verification_token = Column(String, nullable=True)

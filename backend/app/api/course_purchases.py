@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List
-import razorpay
 from datetime import datetime
 
 from app.core.database import get_db, engine
@@ -20,9 +19,6 @@ from app.schemas.user_course_purchase import (
 from app.services.razorpay_service import razorpay_service
 
 router = APIRouter()
-
-# Initialize Razorpay client
-razorpay_client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
 
 
 @router.post("/initiate", response_model=CoursePurchaseInitResponse)
@@ -76,20 +72,15 @@ def initiate_course_purchase(
     
     # Get course price
     amount = course.individual_price or 199.0
-    amount_in_paise = int(amount * 100)
-    
-    # Create Razorpay order
+
+    # Create Razorpay order using razorpay_service
     try:
-        razorpay_order = razorpay_client.order.create({
-            "amount": amount_in_paise,
-            "currency": "INR",
-            "payment_capture": 1,
-            "notes": {
-                "user_id": current_user.id,
-                "course_id": course.id,
-                "purchase_type": "individual_course"
-            }
-        })
+        receipt = f"user_{current_user.id}_course_{course.id}_{int(datetime.utcnow().timestamp())}"
+        razorpay_order = razorpay_service.create_order(
+            amount=amount,
+            currency="INR",
+            receipt=receipt
+        )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -149,8 +140,8 @@ def verify_course_purchase(
     
     # Get payment details from Razorpay
     try:
-        payment_details = razorpay_client.payment.fetch(razorpay_payment_id)
-        amount_paid = payment_details["amount"] / 100  # Convert paise to rupees
+        payment_details = razorpay_service.get_payment_details(razorpay_payment_id)
+        amount_paid = payment_details.get("amount", course.individual_price or 199.0)
     except:
         amount_paid = course.individual_price or 199.0
     

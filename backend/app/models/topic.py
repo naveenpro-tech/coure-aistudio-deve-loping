@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, ForeignKey, DateTime, Boolean, Enum as SQLEnum
+from sqlalchemy import Column, Integer, String, Text, ForeignKey, DateTime, Boolean, Enum as SQLEnum, JSON
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from app.core.database import Base
@@ -20,10 +20,14 @@ class Topic(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     module_id = Column(Integer, ForeignKey("modules.id"), nullable=False)
-    
+
     title = Column(String(200), nullable=False)
     description = Column(Text, nullable=True)
-    
+    content = Column(Text, nullable=True)  # Markdown content for the lesson
+    learning_objectives = Column(JSON, nullable=True)  # Array of learning objectives
+    resources = Column(JSON, nullable=True)  # Array of downloadable resources
+    is_free_preview = Column(Boolean, default=False)  # First 1-2 topics per course should be free
+
     # Video source
     video_source_type = Column(SQLEnum(VideoSourceType), default=VideoSourceType.CLOUDINARY)
     

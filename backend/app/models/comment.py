@@ -17,7 +17,6 @@ class Comment(Base):
     is_deleted = Column(Boolean, default=False, nullable=False)
 
     # Relationships
-    post = relationship("CommunityPost", back_populates="comments")
     user = relationship("User")
 
     def __repr__(self):

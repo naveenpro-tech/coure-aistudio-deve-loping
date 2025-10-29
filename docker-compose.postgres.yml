@@ -1,0 +1,197 @@
+version: '3.8'
+
+# PostgreSQL-based Docker Compose for Affiliate Learning Platform
+# Includes: PostgreSQL 15, pgAdmin 4, Backend API, Frontend
+# Features: Persistent volumes, health checks, auto-restart, networking
+
+services:
+  # ============================================================================
+  # PostgreSQL Database (Primary Data Store)
+  # ============================================================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: affiliate_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: affiliate_user
+      POSTGRES_PASSWORD: affiliate_secure_password_2024
+      POSTGRES_DB: affiliate_db
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
+      # Performance tuning
+      POSTGRES_SHARED_BUFFERS: 256MB
+      POSTGRES_EFFECTIVE_CACHE_SIZE: 1GB
+      POSTGRES_MAX_CONNECTIONS: 100
+    ports:
+      - "5432:5432"
+    volumes:
+      # Persistent data storage
+      - postgres_data:/var/lib/postgresql/data
+      # Custom initialization scripts (optional)
+      - ./backend/scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U affiliate_user -d affiliate_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - affiliate_network
+
+  # ============================================================================
+  # pgAdmin 4 (Database Management UI)
+  # ============================================================================
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: affiliate_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@affiliate.local
+      PGADMIN_DEFAULT_PASSWORD: admin123
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - affiliate_network
+
+  # ============================================================================
+  # Backend API (FastAPI)
+  # ============================================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: affiliate_backend
+    restart: unless-stopped
+    environment:
+      # Database
+      DATABASE_URL: postgresql://affiliate_user:affiliate_secure_password_2024@postgres:5432/affiliate_db
+      
+      # JWT
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production-min-32-chars-long}
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 10080
+      
+      # Email (from .env file)
+      EMAIL_FROM: ${EMAIL_FROM}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      
+      # Razorpay (from .env file)
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET}
+      
+      # Cloudinary (from .env file)
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+      
+      # AI Services (from .env file)
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      
+      # Application
+      APP_NAME: Affiliate Learning Platform
+      FRONTEND_URL: http://localhost:3000
+      BACKEND_URL: http://localhost:8000
+      API_BASE_URL: http://localhost:8000
+      ENVIRONMENT: development
+      
+      # Payout
+      PAYOUT_DAY: MONDAY
+      MINIMUM_PAYOUT_AMOUNT: 500.0
+      
+      # Studio
+      IMAGEGEN_PROVIDER: auto
+      STORAGE_PROVIDER: cloudinary
+      
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount source code for hot reload
+      - ./backend:/app
+      # Persistent static files
+      - backend_static:/app/static
+      # Don't mount venv
+      - /app/venv
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "
+        echo '🔄 Waiting for database...' &&
+        sleep 5 &&
+        echo '📦 Running database migrations...' &&
+        alembic upgrade head &&
+        echo '🚀 Starting FastAPI server...' &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      "
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - affiliate_network
+
+  # ============================================================================
+  # Frontend (Next.js)
+  # ============================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    container_name: affiliate_frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID}
+      NODE_ENV: development
+    ports:
+      - "3000:3000"
+    volumes:
+      # Mount source code for hot reload
+      - ./frontend:/app
+      # Don't mount node_modules and .next
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+    networks:
+      - affiliate_network
+
+# ============================================================================
+# Named Volumes (Persistent Storage)
+# ============================================================================
+volumes:
+  postgres_data:
+    driver: local
+    name: affiliate_postgres_data
+  pgadmin_data:
+    driver: local
+    name: affiliate_pgadmin_data
+  backend_static:
+    driver: local
+    name: affiliate_backend_static
+
+# ============================================================================
+# Networks
+# ============================================================================
+networks:
+  affiliate_network:
+    driver: bridge
+    name: affiliate_network
+

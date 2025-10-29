@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { studioAPI } from '@/lib/api';
 import { toast } from 'react-hot-toast';
 import CommentsSection from '@/components/studio/CommentsSection';
+import RemixChainViewer from '@/components/studio/RemixChainViewer';
 
 interface PostDetail {
   id: number;
@@ -40,6 +41,7 @@ export default function PostDetailPage() {
 
   useEffect(() => {
     loadPost();
+    trackView();
   }, [postId]);
 
   const loadPost = async () => {
@@ -52,6 +54,15 @@ export default function PostDetailPage() {
       toast.error('Failed to load post');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const trackView = async () => {
+    try {
+      await studioAPI.trackPostView(postId);
+    } catch (error) {
+      // Silently fail - view tracking is not critical
+      console.debug('Failed to track view:', error);
     }
   };
 
@@ -294,6 +305,11 @@ export default function PostDetailPage() {
               >
                 <Flag className="w-4 h-4" />
               </Button>
+            </div>
+
+            {/* Remix Chain */}
+            <div className="mt-6">
+              <RemixChainViewer postId={postId} />
             </div>
 
             {/* Comments Section */}

@@ -155,13 +155,14 @@ class CommunityPostCard(BaseModel):
     id: int
     image_url: str
     title: str
+    author_id: int  # User ID of the author
     author_name: str
     category_name: str
     likes_count: int
     reuse_count: int
     user_liked: bool
     created_at: datetime
-    
+
     class Config:
         from_attributes = True
 

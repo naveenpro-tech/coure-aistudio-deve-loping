@@ -376,6 +376,21 @@ export const studioAPI = {
     return api.get('/api/studio/community/feed', { params });
   },
 
+  // Trending posts (Phase 2A Feature #2)
+  getTrendingPosts: (
+    timeframe: 'day' | 'week' | 'month' | 'all' = 'week',
+    limit: number = 20,
+    offset: number = 0,
+    categoryId?: number
+  ) => {
+    const params: any = { timeframe, limit, offset };
+    if (categoryId) params.category_id = categoryId;
+    return api.get('/api/community/posts/trending', { params });
+  },
+
+  trackPostView: (postId: number) =>
+    api.post(`/api/community/posts/${postId}/view`),
+
   getPostDetails: (postId: number) =>
     api.get(`/api/studio/community/posts/${postId}`),
 
@@ -390,6 +405,15 @@ export const studioAPI = {
 
   recordRemix: (postId: number, generatedImageId: number) =>
     api.post(`/api/studio/community/posts/${postId}/remix/record`, { generated_image_id: generatedImageId }),
+
+  getRemixHistory: (postId: number, limit: number = 20, offset: number = 0) =>
+    api.get(`/api/studio/community/posts/${postId}/remix-history`, { params: { limit, offset } }),
+
+  getRemixChain: (postId: number) =>
+    api.get(`/api/studio/community/posts/${postId}/remix-chain`),
+
+  getUserRemixAnalytics: (userId: number) =>
+    api.get(`/api/studio/community/users/${userId}/remix-analytics`),
 
   // User Profiles (Phase 3)
   getUserProfile: (userId: number) =>
@@ -431,5 +455,34 @@ export const notificationAPI = {
 
   deleteNotification: (notificationId: number) =>
     api.delete(`/api/notifications/${notificationId}`),
+};
+
+// Following System API (Phase 2A)
+export const followsAPI = {
+  // Follow/Unfollow
+  followUser: (userId: number) =>
+    api.post('/api/follows/follow', { user_id: userId }),
+
+  unfollowUser: (userId: number) =>
+    api.post('/api/follows/unfollow', { user_id: userId }),
+
+  // Follow Status
+  getFollowStatus: (userId: number) =>
+    api.get(`/api/follows/status/${userId}`),
+
+  // Followers/Following Lists
+  getFollowers: (userId: number, page: number = 1, pageSize: number = 20) =>
+    api.get(`/api/follows/followers/${userId}`, { params: { page, page_size: pageSize } }),
+
+  getFollowing: (userId: number, page: number = 1, pageSize: number = 20) =>
+    api.get(`/api/follows/following/${userId}`, { params: { page, page_size: pageSize } }),
+
+  // Follow Stats
+  getFollowStats: (userId: number) =>
+    api.get(`/api/follows/stats/${userId}`),
+
+  // Suggested Users
+  getSuggestedUsers: (limit: number = 10) =>
+    api.get('/api/follows/suggestions', { params: { limit } }),
 };
 

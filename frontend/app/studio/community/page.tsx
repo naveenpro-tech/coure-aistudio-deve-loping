@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Heart, Eye, Sparkles, Filter, Search, MessageCircle } from 'lucide-react';
+import { Heart, Eye, Sparkles, Filter, Search, MessageCircle, TrendingUp, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { studioAPI } from '@/lib/api';
 import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
@@ -18,11 +19,14 @@ interface CommunityPost {
   id: number;
   image_url: string;
   title: string;
+  author_id: number;
   author_name: string;
   category_name: string;
   likes_count: number;
   reuse_count: number;
   comments_count?: number;
+  views_count?: number;
+  trending_score?: number;
   user_liked: boolean;
   created_at: string;
 }
@@ -33,6 +37,10 @@ export default function CommunityGalleryPage() {
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [categories, setCategories] = useState<any[]>([]);
+
+  // Tab state (Latest vs Trending)
+  const [activeTab, setActiveTab] = useState<'latest' | 'trending'>('latest');
+  const [trendingTimeframe, setTrendingTimeframe] = useState<'day' | 'week' | 'month' | 'all'>('week');
 
   // Search and filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -47,7 +55,7 @@ export default function CommunityGalleryPage() {
 
   useEffect(() => {
     loadPosts();
-  }, [selectedCategory, searchQuery, sortBy, tierFilter, providerFilter]);
+  }, [selectedCategory, searchQuery, sortBy, tierFilter, providerFilter, activeTab, trendingTimeframe]);
 
   const loadCategories = async () => {
     try {
@@ -62,29 +70,40 @@ export default function CommunityGalleryPage() {
     try {
       setLoading(true);
 
-      // Build query parameters
-      const params: any = {
-        cursor: 0,
-        limit: 20,
-      };
+      if (activeTab === 'trending') {
+        // Load trending posts
+        const response = await studioAPI.getTrendingPosts(
+          trendingTimeframe,
+          20,
+          0,
+          selectedCategory || undefined
+        );
+        setPosts(response.data.items);
+      } else {
+        // Load latest posts (existing logic)
+        const params: any = {
+          cursor: 0,
+          limit: 20,
+        };
 
-      if (selectedCategory) params.category_id = selectedCategory;
-      if (searchQuery) params.search = searchQuery;
-      if (sortBy) params.sort_by = sortBy;
-      if (tierFilter) params.tier = tierFilter;
-      if (providerFilter) params.provider = providerFilter;
+        if (selectedCategory) params.category_id = selectedCategory;
+        if (searchQuery) params.search = searchQuery;
+        if (sortBy) params.sort_by = sortBy;
+        if (tierFilter) params.tier = tierFilter;
+        if (providerFilter) params.provider = providerFilter;
 
-      const response = await studioAPI.getCommunityFeed(
-        params.cursor,
-        params.limit,
-        params.category_id,
-        params.search,
-        params.tier,
-        params.provider,
-        params.sort_by
-      );
+        const response = await studioAPI.getCommunityFeed(
+          params.cursor,
+          params.limit,
+          params.category_id,
+          params.search,
+          params.tier,
+          params.provider,
+          params.sort_by
+        );
 
-      setPosts(response.data.items);
+        setPosts(response.data.items);
+      }
     } catch (error) {
       console.error('Failed to load community posts:', error);
       toast.error('Failed to load community posts');
@@ -144,6 +163,44 @@ export default function CommunityGalleryPage() {
             placeholder="Search posts by title or description..."
           />
         </div>
+
+        {/* Tabs: Latest vs Trending */}
+        <div className="mb-6">
+          <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'latest' | 'trending')}>
+            <TabsList className="grid w-full max-w-md grid-cols-2">
+              <TabsTrigger value="latest" className="flex items-center gap-2">
+                <Clock className="w-4 h-4" />
+                Latest
+              </TabsTrigger>
+              <TabsTrigger value="trending" className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4" />
+                Trending
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+
+        {/* Trending Timeframe Filter (only show when Trending tab is active) */}
+        {activeTab === 'trending' && (
+          <div className="mb-6 flex flex-wrap gap-2">
+            <span className="text-sm text-gray-600 dark:text-gray-400 flex items-center mr-2">
+              Timeframe:
+            </span>
+            {(['day', 'week', 'month', 'all'] as const).map((timeframe) => (
+              <Button
+                key={timeframe}
+                variant={trendingTimeframe === timeframe ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setTrendingTimeframe(timeframe)}
+              >
+                {timeframe === 'day' && 'Today'}
+                {timeframe === 'week' && 'This Week'}
+                {timeframe === 'month' && 'This Month'}
+                {timeframe === 'all' && 'All Time'}
+              </Button>
+            ))}
+          </div>
+        )}
 
         {/* Category Filters */}
         <div className="mb-6 flex flex-wrap gap-4">
@@ -232,6 +289,14 @@ export default function CommunityGalleryPage() {
                       }}
                     />
 
+                    {/* Trending Badge (only show in trending tab) */}
+                    {activeTab === 'trending' && post.trending_score && post.trending_score > 0 && (
+                      <div className="absolute top-2 right-2 bg-gradient-to-r from-orange-500 to-red-500 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-lg">
+                        <TrendingUp className="w-3 h-3" />
+                        Trending
+                      </div>
+                    )}
+
                     {/* Overlay on hover */}
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <Button variant="secondary" size="sm">
@@ -245,7 +310,16 @@ export default function CommunityGalleryPage() {
                   <div className="p-4">
                     <h3 className="font-semibold text-lg mb-1 truncate">{post.title}</h3>
                     <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-                      by {post.author_name}
+                      by{' '}
+                      <span
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          router.push(`/studio/users/${post.author_id}`);
+                        }}
+                        className="text-purple-600 dark:text-purple-400 hover:underline cursor-pointer font-medium"
+                      >
+                        {post.author_name}
+                      </span>
                     </p>
 
                     {/* Category Badge */}

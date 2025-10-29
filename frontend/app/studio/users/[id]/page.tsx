@@ -3,12 +3,16 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { User, Heart, Sparkles, Calendar, ArrowLeft } from 'lucide-react';
+import { User, Heart, Sparkles, Calendar, ArrowLeft, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { studioAPI } from '@/lib/api';
+import { studioAPI, followsAPI } from '@/lib/api';
 import { toast } from 'react-hot-toast';
 import { ImageGridSkeleton } from '@/components/studio/SkeletonLoaders';
+import FollowButton from '@/components/studio/FollowButton';
+import FollowList from '@/components/studio/FollowList';
+import RemixAnalyticsDashboard from '@/components/studio/RemixAnalyticsDashboard';
+import { useAuthStore } from '@/store/authStore';
 
 interface UserProfile {
   user_id: number;
@@ -34,15 +38,18 @@ export default function UserProfilePage() {
   const params = useParams();
   const router = useRouter();
   const userId = parseInt(params.id as string);
+  const { user: currentUser } = useAuthStore();
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [postsLoading, setPostsLoading] = useState(true);
+  const [followStats, setFollowStats] = useState({ follower_count: 0, following_count: 0 });
 
   useEffect(() => {
     loadProfile();
     loadPosts();
+    loadFollowStats();
   }, [userId]);
 
   const loadProfile = async () => {
@@ -68,6 +75,18 @@ export default function UserProfilePage() {
       toast.error('Failed to load user posts');
     } finally {
       setPostsLoading(false);
+    }
+  };
+
+  const loadFollowStats = async () => {
+    try {
+      const response = await followsAPI.getFollowStats(userId);
+      setFollowStats({
+        follower_count: response.data.follower_count,
+        following_count: response.data.following_count,
+      });
+    } catch (error: any) {
+      console.error('Failed to load follow stats:', error);
     }
   };
 
@@ -127,9 +146,23 @@ export default function UserProfilePage() {
 
                 {/* Profile Info */}
                 <div className="flex-1">
-                  <h1 className="text-3xl font-bold text-slate-900 mb-2">
-                    {profile.user_name}
-                  </h1>
+                  <div className="flex items-center justify-between">
+                    <h1 className="text-3xl font-bold text-slate-900 mb-2">
+                      {profile.user_name}
+                    </h1>
+                    {currentUser && currentUser.id !== userId && (
+                      <FollowButton
+                        userId={userId}
+                        onFollowChange={(isFollowing) => {
+                          // Update follower count when follow status changes
+                          setFollowStats(prev => ({
+                            ...prev,
+                            follower_count: isFollowing ? prev.follower_count + 1 : prev.follower_count - 1
+                          }));
+                        }}
+                      />
+                    )}
+                  </div>
                   {profile.member_since && (
                     <p className="text-slate-600 flex items-center gap-2">
                       <Calendar className="w-4 h-4" />
@@ -140,7 +173,7 @@ export default function UserProfilePage() {
               </div>
 
               {/* Stats */}
-              <div className="grid grid-cols-3 gap-4 mt-6 pt-6 border-t">
+              <div className="grid grid-cols-5 gap-4 mt-6 pt-6 border-t">
                 <div className="text-center">
                   <div className="text-3xl font-bold text-primary-600">
                     {profile.total_posts}
@@ -148,12 +181,27 @@ export default function UserProfilePage() {
                   <div className="text-sm text-slate-600 mt-1">Posts</div>
                 </div>
                 <div className="text-center">
+                  <div className="text-3xl font-bold text-blue-600">
+                    {followStats.follower_count}
+                  </div>
+                  <div className="text-sm text-slate-600 mt-1 flex items-center justify-center gap-1">
+                    <Users className="w-4 h-4" />
+                    Followers
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-green-600">
+                    {followStats.following_count}
+                  </div>
+                  <div className="text-sm text-slate-600 mt-1">Following</div>
+                </div>
+                <div className="text-center">
                   <div className="text-3xl font-bold text-red-600">
                     {profile.total_likes_received}
                   </div>
                   <div className="text-sm text-slate-600 mt-1 flex items-center justify-center gap-1">
                     <Heart className="w-4 h-4" />
-                    Likes Received
+                    Likes
                   </div>
                 </div>
                 <div className="text-center">
@@ -162,12 +210,39 @@ export default function UserProfilePage() {
                   </div>
                   <div className="text-sm text-slate-600 mt-1 flex items-center justify-center gap-1">
                     <Sparkles className="w-4 h-4" />
-                    Times Remixed
+                    Remixes
                   </div>
                 </div>
               </div>
             </CardContent>
           </Card>
+        </motion.div>
+
+        {/* Follow Lists */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="mb-8"
+        >
+          <FollowList
+            userId={userId}
+            currentUserId={currentUser?.id}
+            defaultTab="followers"
+          />
+        </motion.div>
+
+        {/* Remix Analytics */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="mb-8"
+        >
+          <h2 className="text-2xl font-bold text-slate-900 mb-4">
+            Remix Analytics
+          </h2>
+          <RemixAnalyticsDashboard userId={userId} />
         </motion.div>
 
         {/* User Posts */}

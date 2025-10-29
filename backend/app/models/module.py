@@ -11,10 +11,11 @@ class Module(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     course_id = Column(Integer, ForeignKey("courses.id"), nullable=False)
-    
+
     title = Column(String(200), nullable=False)
     description = Column(Text, nullable=True)
-    
+    duration = Column(String(100), nullable=True)  # e.g., "2 hours", "45 minutes"
+
     # Display order within the course
     display_order = Column(Integer, default=0)
     

@@ -5,6 +5,7 @@ from app.models.user_package import UserPackage
 from app.models.referral import Referral
 from app.models.commission import Commission
 from app.models.payout import Payout
+from app.models.category import Category
 from app.models.course import Course
 from app.models.video import Video
 from app.models.payment import Payment
@@ -27,6 +28,11 @@ from app.models.studio import (
     CreditLedger,
     ReferralEvent,
 )
+# Phase 2A: AI Studio Enhancement Models
+from app.models.user_follow import UserFollow
+from app.models.template import Template
+from app.models.credit_package import CreditPackage
+from app.models.credit_transaction import CreditTransaction
 
 __all__ = [
     "User",
@@ -35,6 +41,7 @@ __all__ = [
     "Referral",
     "Commission",
     "Payout",
+    "Category",
     "Course",
     "Video",
     "Payment",
@@ -56,5 +63,10 @@ __all__ = [
     "PromptReuseEvent",
     "CreditLedger",
     "ReferralEvent",
+    # Phase 2A Enhancement Models
+    "UserFollow",
+    "Template",
+    "CreditPackage",
+    "CreditTransaction",
 ]
 

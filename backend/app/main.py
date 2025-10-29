@@ -155,7 +155,7 @@ async def sentry_test():
 
 
 # Import and include routers
-from app.api import auth, packages, payments, referrals, commissions, courses, payouts, admin, bank_details, profile, modules, certificates, notifications, wallet, course_purchases, video_progress, email_verification, studio, community, comments, analytics
+from app.api import auth, packages, payments, referrals, commissions, courses, payouts, admin, bank_details, profile, modules, certificates, notifications, wallet, course_purchases, video_progress, email_verification, studio, community, comments, analytics, video_prompts, follows
 
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(email_verification.router, prefix="/api/email-verification", tags=["Email Verification"])
@@ -177,7 +177,9 @@ app.include_router(admin.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(studio.router, tags=["Community AI Studio"])
 app.include_router(community.router, prefix="/api/studio", tags=["Community Features"])
 app.include_router(comments.router, prefix="/api/studio", tags=["Comments"])
+app.include_router(follows.router, prefix="/api", tags=["Following System"])
 app.include_router(analytics.router, prefix="/api", tags=["Analytics"])
+app.include_router(video_prompts.router, tags=["Video Prompts"])
 
 # Mount static files directory for serving generated images
 static_dir = os.path.join(os.path.dirname(__file__), "..", "static")
