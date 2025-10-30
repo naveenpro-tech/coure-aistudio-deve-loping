@@ -62,16 +62,11 @@ def initiate_course_purchase(
             detail="You have already purchased this course"
         )
     
-    # Check if user has package access to this course
-    from app.api.courses import check_user_access
-    if check_user_access(current_user, course, db):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="You already have access to this course through your package"
-        )
-    
+    # Allow individual purchase regardless of package access (as per requirements)
+
     # Get course price
     amount = course.individual_price or 199.0
+<<<<<<< HEAD
 
     # Create Razorpay order using razorpay_service
     try:
@@ -81,12 +76,20 @@ def initiate_course_purchase(
             currency="INR",
             receipt=receipt
         )
+=======
+    amount_in_paise = int(amount * 100)
+
+    # Create Razorpay order using the same service as package purchases
+    try:
+        receipt = f"user_{current_user.id}_course_{course.id}_{int(datetime.utcnow().timestamp())}"
+        razorpay_order = razorpay_service.create_order(amount=amount, currency="INR", receipt=receipt)
+>>>>>>> 1a8e6c7cd7a34495cb9228b01c0f76864655a776
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create payment order: {str(e)}"
         )
-    
+
     return {
         "order_id": razorpay_order["id"],
         "amount": amount,
@@ -141,8 +144,13 @@ def verify_course_purchase(
     # Get payment details from Razorpay
     try:
         payment_details = razorpay_service.get_payment_details(razorpay_payment_id)
+<<<<<<< HEAD
         amount_paid = payment_details.get("amount", course.individual_price or 199.0)
     except:
+=======
+        amount_paid = (payment_details.get("amount", 0) / 100) if payment_details else (course.individual_price or 199.0)
+    except Exception:
+>>>>>>> 1a8e6c7cd7a34495cb9228b01c0f76864655a776
         amount_paid = course.individual_price or 199.0
     
     # Create payment record

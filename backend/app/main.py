@@ -142,6 +142,16 @@ async def root():
 
 @app.get("/health")
 async def health_check():
+    """Health check endpoint for monitoring and deployment platforms"""
+    return {
+        "status": "healthy",
+        "environment": settings.ENVIRONMENT,
+        "database": "connected"
+    }
+
+
+@app.get("/health")
+async def health_check():
     """Health check endpoint"""
     return {"status": "healthy"}
 
@@ -155,12 +165,18 @@ async def sentry_test():
 
 
 # Import and include routers
+<<<<<<< HEAD
 from app.api import auth, packages, payments, referrals, commissions, courses, payouts, admin, bank_details, profile, modules, certificates, notifications, wallet, course_purchases, video_progress, email_verification, studio, community, comments, analytics, video_prompts, follows
+=======
+from app.api import auth, packages, payments, referrals, commissions, courses, payouts, admin, bank_details, profile, modules, certificates, notifications, wallet, course_purchases, video_progress, email_verification, studio, community, comments, analytics, invoices, purchases
+>>>>>>> 1a8e6c7cd7a34495cb9228b01c0f76864655a776
 
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(email_verification.router, prefix="/api/email-verification", tags=["Email Verification"])
 app.include_router(packages.router, prefix="/api/packages", tags=["Packages"])
 app.include_router(payments.router, prefix="/api/payments", tags=["Payments"])
+app.include_router(invoices.router, prefix="/api/invoices", tags=["Invoices"])
+app.include_router(purchases.router, prefix="/api/purchases", tags=["Purchases"])
 app.include_router(referrals.router, prefix="/api/referrals", tags=["Referrals"])
 app.include_router(commissions.router, prefix="/api/commissions", tags=["Commissions"])
 app.include_router(courses.router, prefix="/api/courses", tags=["Courses"])

@@ -368,15 +368,34 @@ def update_profile(
     """
     Update current user's profile
 
-    - Updates full_name and/or phone
+    - Updates full_name, phone, and address fields
     - Returns updated user data
     """
     # Update only provided fields
-    if profile_data.full_name is not None:
-        current_user.full_name = profile_data.full_name
+    update_data = profile_data.dict(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(current_user, field, value)
 
-    if profile_data.phone is not None:
-        current_user.phone = profile_data.phone
+    db.commit()
+    db.refresh(current_user)
+
+    return current_user
+
+
+@router.patch("/me/onboarding", response_model=UserResponse)
+def complete_onboarding(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Mark onboarding as completed for the current user
+
+    - Sets onboarding_completed to True
+    - Records completion timestamp
+    - Returns updated user data
+    """
+    current_user.onboarding_completed = True
+    current_user.onboarding_completed_at = datetime.utcnow()
 
     db.commit()
     db.refresh(current_user)

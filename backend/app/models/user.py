@@ -21,6 +21,14 @@ class User(Base):
     instagram_url = Column(String(200), nullable=True)
     twitter_url = Column(String(200), nullable=True)
     linkedin_url = Column(String(200), nullable=True)
+
+    # Address fields
+    address_line1 = Column(String(200), nullable=True)
+    address_line2 = Column(String(200), nullable=True)
+    city = Column(String(100), nullable=True)
+    state = Column(String(100), nullable=True)
+    postal_code = Column(String(20), nullable=True)
+    country = Column(String(100), nullable=True, default='India')
     
     # Referral system
     referral_code = Column(String(12), unique=True, index=True, nullable=False)
@@ -44,6 +52,10 @@ class User(Base):
     reset_token = Column(String, nullable=True)
     reset_token_expires = Column(DateTime, nullable=True)
 
+    # Onboarding
+    onboarding_completed = Column(Boolean, default=False)
+    onboarding_completed_at = Column(DateTime, nullable=True)
+
     # Timestamps
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -59,6 +71,7 @@ class User(Base):
     bank_details = relationship("BankDetails", back_populates="user", uselist=False)
     notifications = relationship("Notification", foreign_keys="Notification.user_id", back_populates="user")
     wallet = relationship("Wallet", back_populates="user", uselist=False)
+    invoices = relationship("Invoice", back_populates="user")
     
     def __repr__(self):
         return f"<User {self.email}>"
